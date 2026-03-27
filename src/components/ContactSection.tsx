@@ -1,7 +1,60 @@
 import { motion } from 'motion/react';
 import { Mail, Phone, MapPin, Send, Facebook, Twitter, Linkedin } from 'lucide-react';
+import { useState } from 'react';
+import emailjs from '@emailjs/browser';
+import React from 'react';
 
 const ContactSection = () => {
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    subject: 'Civil Engineering Inquiry',
+    message: ''
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setSubmitStatus('idle');
+
+    try {
+      await emailjs.send(
+        import.meta.env.VITE_EMAILJS_SERVICE_ID,
+        import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+        {
+          from_name: formData.name,
+          from_email: formData.email,
+          name: formData.name,
+          email: formData.email,
+          reply_to: formData.email,
+          subject: formData.subject,
+          message: formData.message,
+          to_email: 'richardremoali09@gmail.com'
+        },
+        import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+      );
+      
+      setSubmitStatus('success');
+      setFormData({
+        name: '',
+        email: '',
+        subject: 'Civil Engineering Inquiry',
+        message: ''
+      });
+    } catch (error) {
+      console.error('Email send failed:', error);
+      setSubmitStatus('error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
   return (
     <section className="section-padding bg-white">
       <div className="max-w-7xl mx-auto">
@@ -62,20 +115,41 @@ const ContactSection = () => {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="bg-slate-50 p-8 md:p-12 rounded-2xl border border-slate-100 shadow-sm"
           >
-            <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
+            <form className="space-y-6" onSubmit={handleSubmit}>
               <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-sm font-bold text-slate-700">Full Name</label>
-                  <input type="text" className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-red focus:ring-1 focus:ring-brand-red outline-none transition-all" placeholder="Enter Full Names" required />
+                  <input 
+                    type="text" 
+                    name="name"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-red focus:ring-1 focus:ring-brand-red outline-none transition-all" 
+                    placeholder="Enter Full Names" 
+                    required 
+                  />
                 </div>
                 <div className="space-y-2">
                   <label className="text-sm font-bold text-slate-700">Email Address</label>
-                  <input type="email" className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-red focus:ring-1 focus:ring-brand-red outline-none transition-all" placeholder="Enter Your Email" required />
+                  <input 
+                    type="email" 
+                    name="email"
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-red focus:ring-1 focus:ring-brand-red outline-none transition-all" 
+                    placeholder="Enter Your Email" 
+                    required 
+                  />
                 </div>
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-bold text-slate-700">Subject</label>
-                <select className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-red focus:ring-1 focus:ring-brand-red outline-none transition-all bg-white">
+                <select 
+                  name="subject"
+                  value={formData.subject}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-red focus:ring-1 focus:ring-brand-red outline-none transition-all bg-white"
+                >
                   <option>Civil Engineering Inquiry</option>
                   <option>General Supplies Quote</option>
                   <option>Partnership Opportunity</option>
@@ -85,10 +159,32 @@ const ContactSection = () => {
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-bold text-slate-700">Message</label>
-                <textarea rows={4} className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-red focus:ring-1 focus:ring-brand-red outline-none transition-all resize-none" placeholder="How can we help you?" required></textarea>
+                <textarea 
+                  rows={4} 
+                  name="message"
+                  value={formData.message}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-3 rounded-lg border border-slate-200 focus:border-brand-red focus:ring-1 focus:ring-brand-red outline-none transition-all resize-none" 
+                  placeholder="How can we help you?" 
+                  required
+                ></textarea>
               </div>
-              <button type="submit" className="btn-primary w-full flex items-center justify-center gap-2">
-                Send Message
+              {submitStatus === 'success' && (
+                <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
+                  <p className="text-green-800 text-sm">Thank you! Your message has been sent successfully.</p>
+                </div>
+              )}
+              {submitStatus === 'error' && (
+                <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+                  <p className="text-red-800 text-sm">Sorry, there was an error sending your message. Please try again.</p>
+                </div>
+              )}
+              <button 
+                type="submit" 
+                disabled={isSubmitting}
+                className="btn-primary w-full flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSubmitting ? 'Sending...' : 'Send Message'}
                 <Send className="w-4 h-4" />
               </button>
             </form>
